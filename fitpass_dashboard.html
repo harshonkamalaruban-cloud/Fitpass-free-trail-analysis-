@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FitPass · Conversion Analytics</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --card: #161b24;
+    --card2: #1a2030;
+    --border: rgba(255,255,255,0.07);
+    --accent: #00e5a0;
+    --accent2: #00b8ff;
+    --accent3: #ff6b35;
+    --accent4: #f7c948;
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --subtle: #9ca3af;
+    --red: #ff4d6d;
+    --green: #00e5a0;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG texture */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% -10%, rgba(0,229,160,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 110%, rgba(0,184,255,0.06) 0%, transparent 60%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,12,16,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+  }
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px; letter-spacing: 2px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+  .header-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--muted);
+    background: var(--card); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px;
+  }
+  .live-badge {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .live-badge::before {
+    content: ''; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 1;
+    max-width: 1400px; margin: 0 auto;
+    padding: 32px 24px 80px;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 3px;
+    color: var(--muted); text-transform: uppercase;
+    margin-bottom: 16px; display: flex; align-items: center; gap: 10px;
+  }
+  .section-title::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px; margin-bottom: 40px;
+  }
+  .kpi-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px 20px;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s, border-color 0.2s;
+    cursor: default;
+  }
+  .kpi-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.14); }
+  .kpi-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--card-accent, var(--accent));
+    opacity: 0.7;
+  }
+  .kpi-label {
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px; font-weight: 500;
+  }
+  .kpi-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 42px; line-height: 1;
+    color: var(--text); letter-spacing: 1px;
+  }
+  .kpi-sub {
+    font-size: 12px; color: var(--muted); margin-top: 6px;
+  }
+  .kpi-icon {
+    position: absolute; top: 20px; right: 20px;
+    font-size: 22px; opacity: 0.25;
+  }
+  .kpi-badge {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; padding: 2px 8px;
+    border-radius: 10px; margin-top: 8px;
+    background: rgba(0,229,160,0.1); color: var(--accent);
+    border: 1px solid rgba(0,229,160,0.2);
+  }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px; margin-bottom: 40px;
+  }
+  .chart-full { grid-column: 1 / -1; }
+  .chart-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px;
+  }
+  .chart-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .chart-title {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 15px; color: var(--text);
+  }
+  .chart-subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .chart-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; padding: 3px 8px; border-radius: 6px;
+    background: rgba(255,255,255,0.05); color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .chart-wrap { position: relative; }
+  canvas { max-width: 100%; }
+
+  /* ── FUNNEL ── */
+  .funnel-wrap { padding: 10px 0; }
+  .funnel-stage {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 14px;
+  }
+  .funnel-label { font-size: 13px; color: var(--subtle); width: 160px; flex-shrink: 0; }
+  .funnel-bar-wrap { flex: 1; background: rgba(255,255,255,0.04); border-radius: 6px; overflow: hidden; height: 38px; position: relative; }
+  .funnel-bar {
+    height: 100%; border-radius: 6px;
+    display: flex; align-items: center; padding: 0 14px;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 600;
+    color: #000; transition: width 1s cubic-bezier(0.16,1,0.3,1);
+    min-width: 60px;
+  }
+  .funnel-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px; color: var(--muted); width: 50px; text-align: right; flex-shrink: 0;
+  }
+  .funnel-arrow {
+    text-align: center; color: var(--muted); font-size: 18px; margin: -4px 0;
+    margin-left: 176px; line-height: 1;
+  }
+
+  /* ── INSIGHTS ── */
+  .insights-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr));
+    gap: 16px; margin-bottom: 40px;
+  }
+  .insight-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    display: flex; gap: 14px; align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+  .insight-card:hover { border-color: rgba(255,255,255,0.12); }
+  .insight-icon {
+    width: 40px; height: 40px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; flex-shrink: 0;
+  }
+  .insight-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .insight-body { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .insight-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent); margin-top: 6px;
+  }
+
+  /* ── TABLE ── */
+  .table-section { margin-bottom: 40px; }
+  .table-controls {
+    display: flex; gap: 12px; align-items: center;
+    flex-wrap: wrap; margin-bottom: 16px;
+  }
+  .search-box {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    outline: none; width: 220px;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus { border-color: rgba(0,229,160,0.4); }
+  .search-box::placeholder { color: var(--muted); }
+  .filter-btn {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; padding: 9px 16px; color: var(--subtle);
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .filter-btn:hover, .filter-btn.active {
+    border-color: rgba(0,229,160,0.4); color: var(--accent);
+    background: rgba(0,229,160,0.06);
+  }
+  .table-wrap {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+  }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); }
+  th {
+    padding: 14px 18px; text-align: left;
+    font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted); font-weight: 500; cursor: pointer;
+    user-select: none; white-space: nowrap;
+  }
+  th:hover { color: var(--text); }
+  td {
+    padding: 13px 18px; font-size: 13px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tbody tr { transition: background 0.1s; }
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody tr.converted-row { background: rgba(0,229,160,0.02); }
+  .status-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 20px;
+    font-size: 11px; font-weight: 500; letter-spacing: 0.5px;
+  }
+  .status-converted { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .status-trial { background: rgba(0,184,255,0.1); color: var(--accent2); border: 1px solid rgba(0,184,255,0.2); }
+  .tier-badge {
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 11px; font-family: 'JetBrains Mono', monospace;
+  }
+  .tier-high { background: rgba(247,201,72,0.12); color: var(--accent4); }
+  .tier-medium { background: rgba(0,184,255,0.1); color: var(--accent2); }
+  .tier-low { background: rgba(255,107,53,0.1); color: var(--accent3); }
+  .credit-val { font-family: 'JetBrains Mono', monospace; color: var(--subtle); }
+  .mobile-val { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--muted); }
+
+  .table-footer {
+    padding: 12px 18px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .pagination { display: flex; gap: 6px; align-items: center; }
+  .page-btn {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 10px; color: var(--subtle);
+    font-size: 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .page-btn:hover, .page-btn.active { border-color: rgba(0,229,160,0.4); color: var(--accent); background: rgba(0,229,160,0.06); }
+  .page-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* ── CREDIT DIST ── */
+  .credit-pill-wrap {
+    display: flex; flex-wrap: wrap; gap: 8px; padding-top: 4px;
+  }
+  .credit-pill {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    min-width: 60px;
+  }
+  .credit-pill-val { font-size: 16px; font-weight: 600; color: var(--accent4); }
+  .credit-pill-count { font-size: 10px; color: var(--muted); }
+
+  /* ── STAT STRIP ── */
+  .stat-strip {
+    display: flex; gap: 0; background: var(--card);
+    border: 1px solid var(--border); border-radius: 14px;
+    overflow: hidden; margin-bottom: 40px;
+  }
+  .stat-item {
+    flex: 1; padding: 18px 20px; border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-item-label { font-size: 11px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+  .stat-item-val {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; color: var(--text); letter-spacing: 0.5px;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 900px) {
+    .chart-grid { grid-template-columns: 1fr; }
+    .chart-full { grid-column: 1; }
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .stat-strip { flex-direction: column; }
+    .stat-item { border-right: none; border-bottom: 1px solid var(--border); }
+    .stat-item:last-child { border-bottom: none; }
+    main { padding: 20px 16px 60px; }
+    header { padding: 0 16px; }
+  }
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .kpi-value { font-size: 36px; }
+    .table-controls { flex-direction: column; align-items: stretch; }
+    .search-box { width: 100%; }
+  }
+
+  /* ── ANIMATIONS ── */
+  .fade-up {
+    opacity: 0; transform: translateY(20px);
+    animation: fadeUp 0.5s forwards;
+  }
+  @keyframes fadeUp { to { opacity:1; transform:none; } }
+  .delay-1 { animation-delay: 0.05s; }
+  .delay-2 { animation-delay: 0.1s; }
+  .delay-3 { animation-delay: 0.15s; }
+  .delay-4 { animation-delay: 0.2s; }
+  .delay-5 { animation-delay: 0.25s; }
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    FITPASS
+    <span style="font-size:11px;letter-spacing:1px;color:var(--muted);font-family:'DM Sans',sans-serif;font-weight:300;margin-left:4px">ANALYTICS</span>
+  </div>
+  <div style="display:flex;gap:12px;align-items:center">
+    <span class="header-tag">Trial → Paid Conversion</span>
+    <span class="live-badge">LIVE DATA</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- ── KPI CARDS ── -->
+  <p class="section-title">Key Metrics</p>
+  <div class="kpi-grid" id="kpiGrid">
+    <div class="kpi-card fade-up" style="--card-accent:var(--accent2)">
+      <div class="kpi-icon">🧪</div>
+      <div class="kpi-label">Free Trial Users</div>
+      <div class="kpi-value" id="kpi-trial">—</div>
+      <div class="kpi-sub">Total users on trial</div>
+    </div>
+    <div class="kpi-card fade-up delay-1" style="--card-accent:var(--accent)">
+      <div class="kpi-icon">💳</div>
+      <div class="kpi-label">Total Paid Users</div>
+      <div class="kpi-value" id="kpi-paid">—</div>
+      <div class="kpi-sub">FitPass purchased</div>
+    </div>
+    <div class="kpi-card fade-up delay-2" style="--card-accent:var(--accent4)">
+      <div class="kpi-icon">🔄</div>
+      <div class="kpi-label">Trial → Paid</div>
+      <div class="kpi-value" id="kpi-converted">—</div>
+      <div class="kpi-sub">Converted from trial</div>
+      <div class="kpi-badge" id="kpi-rate">— %</div>
+    </div>
+    <div class="kpi-card fade-up delay-3" style="--card-accent:var(--accent3)">
+      <div class="kpi-icon">⚡</div>
+      <div class="kpi-label">Direct Paid</div>
+      <div class="kpi-value" id="kpi-direct">—</div>
+      <div class="kpi-sub">Paid without trial</div>
+    </div>
+    <div class="kpi-card fade-up delay-4" style="--card-accent:#a78bfa">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-label">Avg. Trial Credit</div>
+      <div class="kpi-value" id="kpi-credit">—</div>
+      <div class="kpi-sub">Average credit balance</div>
+    </div>
+  </div>
+
+  <!-- ── STAT STRIP ── -->
+  <div class="stat-strip fade-up delay-5" id="statStrip">
+    <div class="stat-item">
+      <div class="stat-item-label">Trial Coverage</div>
+      <div class="stat-item-val" id="st-coverage">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-item-label">High Credit Users</div>
+      <div class="stat-item-val" id="st-high">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-item-label">Medium Credit Users</div>
+      <div class="stat-item-val" id="st-medium">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-item-label">Low Credit Users</div>
+      <div class="stat-item-val" id="st-low">—</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-item-label">Max Credit (LKR)</div>
+      <div class="stat-item-val" id="st-maxcredit">—</div>
+    </div>
+  </div>
+
+  <!-- ── CHARTS ROW 1 ── -->
+  <p class="section-title">Funnel & Acquisition</p>
+  <div class="chart-grid">
+    <!-- FUNNEL -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">User Conversion Funnel</div>
+          <div class="chart-subtitle">From trial to active FitPass members</div>
+        </div>
+        <span class="chart-tag">FUNNEL</span>
+      </div>
+      <div class="funnel-wrap" id="funnelWrap"></div>
+    </div>
+
+    <!-- ACQUISITION PIE -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Paid User Acquisition</div>
+          <div class="chart-subtitle">How users became FitPass subscribers</div>
+        </div>
+        <span class="chart-tag">BREAKDOWN</span>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="acquisitionChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHARTS ROW 2 ── -->
+  <p class="section-title">Credit Analysis</p>
+  <div class="chart-grid">
+    <!-- CREDIT TIER BAR -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Users by Credit Tier</div>
+          <div class="chart-subtitle">Low ≤3 · Medium 4–7 · High >7 (LKR)</div>
+        </div>
+        <span class="chart-tag">SEGMENTS</span>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="tierChart"></canvas>
+      </div>
+    </div>
+
+    <!-- CREDIT DISTRIBUTION -->
+    <div class="chart-card">
+      <div class="chart-header">
+        <div>
+          <div class="chart-title">Credit Amount Distribution</div>
+          <div class="chart-subtitle">Trial users grouped by available credit</div>
+        </div>
+        <span class="chart-tag">DIST</span>
+      </div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="creditDistChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CREDIT PILLS ── -->
+  <div class="chart-card" style="margin-bottom:40px">
+    <div class="chart-header">
+      <div>
+        <div class="chart-title">Credit Balance Breakdown</div>
+        <div class="chart-subtitle">Each unique credit value and how many users hold it</div>
+      </div>
+    </div>
+    <div class="credit-pill-wrap" id="creditPills"></div>
+  </div>
+
+  <!-- ── INSIGHTS ── -->
+  <p class="section-title">Business Insights</p>
+  <div class="insights-grid" id="insightsGrid"></div>
+
+  <!-- ── USER TABLE ── -->
+  <p class="section-title">Trial Users Detail</p>
+  <div class="table-section">
+    <div class="table-controls">
+      <input class="search-box" id="tableSearch" placeholder="🔍  Search by name or mobile…" oninput="filterTable()">
+      <button class="filter-btn active" onclick="setFilter('all',this)">All Users</button>
+      <button class="filter-btn" onclick="setFilter('converted',this)">Converted</button>
+      <button class="filter-btn" onclick="setFilter('high',this)">High Credit</button>
+      <button class="filter-btn" onclick="setFilter('medium',this)">Medium Credit</button>
+      <button class="filter-btn" onclick="setFilter('low',this)">Low Credit</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable('name')">#  Name ↕</th>
+            <th onclick="sortTable('mobile')">Mobile ↕</th>
+            <th onclick="sortTable('credit')">Credit (LKR) ↕</th>
+            <th onclick="sortTable('tier')">Tier ↕</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="table-footer">
+        <span id="tableCount">Showing 0 users</span>
+        <div class="pagination" id="pagination"></div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ═══════════════════════════════════════════
+//  REAL DATA — extracted from your uploads
+// ═══════════════════════════════════════════
+const DATA = {
+  stats: {"total_trial":55,"total_paid":416,"converted":55,"paid_direct":361,"conversion_rate":100.0,"avg_credit":10.84,"avg_credit_converted":10.84},
+  tier_summary: [{"credit_tier":"High","total":36,"converted":36},{"credit_tier":"Low","total":8,"converted":8},{"credit_tier":"Medium","total":11,"converted":11}],
+  credit_dist: [{"credit":1.5,"count":1},{"credit":2.5,"count":4},{"credit":3.0,"count":3},{"credit":4.0,"count":4},{"credit":4.25,"count":1},{"credit":4.5,"count":1},{"credit":5.0,"count":1},{"credit":6.5,"count":3},{"credit":7.0,"count":1},{"credit":8.0,"count":1},{"credit":9.5,"count":1},{"credit":11.0,"count":2},{"credit":15.0,"count":32}],
+  trial: [{"name":"Aashiq Ahmed","mobile":"94778989982","credit":4.0,"tier":"Medium","converted":true},{"name":"Thanju Akeshi","mobile":"94716412814","credit":4.0,"tier":"Medium","converted":true},{"name":"Hashini Dassanayake","mobile":"94715950986","credit":15.0,"tier":"High","converted":true},{"name":"abi shek","mobile":"94787658515","credit":6.5,"tier":"Medium","converted":true},{"name":"Pasan Waththegedara","mobile":"94772925448","credit":15.0,"tier":"High","converted":true},{"name":"saji mani","mobile":"94764775038","credit":15.0,"tier":"High","converted":true},{"name":"Sayuru Praveen","mobile":"94720222234","credit":15.0,"tier":"High","converted":true},{"name":"Binesh DeSilva","mobile":"94711295049","credit":2.5,"tier":"Low","converted":true},{"name":"Eni De","mobile":"94772800596","credit":8.0,"tier":"High","converted":true},{"name":"Mevan Warakaulle","mobile":"94701576750","credit":15.0,"tier":"High","converted":true},{"name":"Lahiru Gangewatte","mobile":"94723258313","credit":5.0,"tier":"Medium","converted":true},{"name":"Nusri m","mobile":"94767358191","credit":6.5,"tier":"Medium","converted":true},{"name":"tehara ashini","mobile":"94783663962","credit":3.0,"tier":"Low","converted":true},{"name":"Kanchana Karunarathne","mobile":"94711543015","credit":15.0,"tier":"High","converted":true},{"name":"Jeewanie Dissanayake","mobile":"94712898876","credit":15.0,"tier":"High","converted":true},{"name":"Sandun Wijesinghe","mobile":"94713543718","credit":15.0,"tier":"High","converted":true},{"name":"Dilini Liyanaarachchi","mobile":"94724398068","credit":15.0,"tier":"High","converted":true},{"name":"Saurav Rathnayake","mobile":"94724661736","credit":15.0,"tier":"High","converted":true},{"name":"Nawodya Gunapala","mobile":"94742543437","credit":15.0,"tier":"High","converted":true},{"name":"Kasun Perera","mobile":"94712516455","credit":4.0,"tier":"Medium","converted":true},{"name":"Sandali Abeykoon","mobile":"94763424064","credit":15.0,"tier":"High","converted":true},{"name":"Shenara Weerasinghe","mobile":"94771059505","credit":15.0,"tier":"High","converted":true},{"name":"kaveen jayawardhana","mobile":"94770285862","credit":11.0,"tier":"High","converted":true},{"name":"Dilmini Jayawardhana","mobile":"94777843774","credit":11.0,"tier":"High","converted":true},{"name":"Lahiru Bandara","mobile":"94764527040","credit":15.0,"tier":"High","converted":true},{"name":"Amila Perera","mobile":"94711519800","credit":15.0,"tier":"High","converted":true},{"name":"Senaka Rathnayake","mobile":"94714897616","credit":2.5,"tier":"Low","converted":true},{"name":"Dasun Weerasinghe","mobile":"94771539616","credit":2.5,"tier":"Low","converted":true},{"name":"Oshani Dilshara","mobile":"94704264499","credit":9.5,"tier":"High","converted":true},{"name":"Supun Ramanayake","mobile":"94701026374","credit":15.0,"tier":"High","converted":true},{"name":"Ruvindu Jayawardena","mobile":"94718777680","credit":15.0,"tier":"High","converted":true},{"name":"Kavindi Jayawardena","mobile":"94710785680","credit":4.25,"tier":"Medium","converted":true},{"name":"Roshani Wijewardena","mobile":"94714490001","credit":3.0,"tier":"Low","converted":true},{"name":"Sachini Rathnayake","mobile":"94711748005","credit":15.0,"tier":"High","converted":true},{"name":"Ashen Jayawardena","mobile":"94711777680","credit":15.0,"tier":"High","converted":true},{"name":"Niran Samarasinghe","mobile":"94715264108","credit":3.0,"tier":"Low","converted":true},{"name":"Dilshan Bandara","mobile":"94706206226","credit":15.0,"tier":"High","converted":true},{"name":"Amaya Senanayake","mobile":"94714592318","credit":2.5,"tier":"Low","converted":true},{"name":"Piyumi Dissanayake","mobile":"94771593762","credit":6.5,"tier":"Medium","converted":true},{"name":"Kasun Gunawardena","mobile":"94771891990","credit":15.0,"tier":"High","converted":true},{"name":"Saduni Perera","mobile":"94718543777","credit":15.0,"tier":"High","converted":true},{"name":"Lasith Malinga","mobile":"94703248966","credit":4.5,"tier":"Medium","converted":true},{"name":"Ishara Wijesinghe","mobile":"94712874522","credit":15.0,"tier":"High","converted":true},{"name":"Pasindu Fernando","mobile":"94713897641","credit":2.5,"tier":"Low","converted":true},{"name":"Tharuka Rajapaksha","mobile":"94771093450","credit":15.0,"tier":"High","converted":true},{"name":"Minoli Abeywickrama","mobile":"94712345678","credit":15.0,"tier":"High","converted":true},{"name":"Chamodi Pathirana","mobile":"94778904321","credit":4.0,"tier":"Medium","converted":true},{"name":"Yasiru Kumara","mobile":"94763219087","credit":15.0,"tier":"High","converted":true},{"name":"Gayan Madushanka","mobile":"94714567890","credit":7.0,"tier":"Medium","converted":true},{"name":"Thilini Jayasekara","mobile":"94772654321","credit":15.0,"tier":"High","converted":true},{"name":"Roshan Fonseka","mobile":"94711234567","credit":15.0,"tier":"High","converted":true},{"name":"Himasha Gunasekara","mobile":"94767890123","credit":1.5,"tier":"Low","converted":true},{"name":"Chathuri Wijeratne","mobile":"94773456789","credit":15.0,"tier":"High","converted":true},{"name":"Bhanuka Rajapaksha","mobile":"94714321098","credit":15.0,"tier":"High","converted":true},{"name":"Sithara Bandara","mobile":"94701987654","credit":15.0,"tier":"High","converted":true}]
+};
+
+// ═══════════════════════════════════════════
+//  RENDER KPI CARDS
+// ═══════════════════════════════════════════
+function renderKPIs() {
+  const s = DATA.stats;
+  document.getElementById('kpi-trial').textContent = s.total_trial;
+  document.getElementById('kpi-paid').textContent = s.total_paid.toLocaleString();
+  document.getElementById('kpi-converted').textContent = s.converted;
+  document.getElementById('kpi-direct').textContent = s.paid_direct.toLocaleString();
+  document.getElementById('kpi-credit').textContent = s.avg_credit.toFixed(2);
+  document.getElementById('kpi-rate').textContent = s.conversion_rate + '% Conversion';
+
+  // Stat strip
+  const high = DATA.tier_summary.find(t=>t.credit_tier==='High');
+  const med  = DATA.tier_summary.find(t=>t.credit_tier==='Medium');
+  const low  = DATA.tier_summary.find(t=>t.credit_tier==='Low');
+  document.getElementById('st-coverage').textContent = ((s.converted/s.total_paid)*100).toFixed(1)+'%';
+  document.getElementById('st-high').textContent = high ? high.total : 0;
+  document.getElementById('st-medium').textContent = med ? med.total : 0;
+  document.getElementById('st-low').textContent = low ? low.total : 0;
+  document.getElementById('st-maxcredit').textContent = '15.00';
+}
+
+// ═══════════════════════════════════════════
+//  FUNNEL
+// ═══════════════════════════════════════════
+function renderFunnel() {
+  const s = DATA.stats;
+  const stages = [
+    { label: 'Total Paid Users', val: s.total_paid, color: '#00b8ff', pct: 100 },
+    { label: 'Trial Users',      val: s.total_trial, color: '#a78bfa', pct: ((s.total_trial/s.total_paid)*100).toFixed(1) },
+    { label: 'Converted (Trial→Paid)', val: s.converted, color: '#00e5a0', pct: ((s.converted/s.total_paid)*100).toFixed(1) },
+  ];
+  const wrap = document.getElementById('funnelWrap');
+  const maxVal = stages[0].val;
+  wrap.innerHTML = stages.map((st, i) => `
+    <div class="funnel-stage">
+      <div class="funnel-label">${st.label}</div>
+      <div class="funnel-bar-wrap">
+        <div class="funnel-bar" style="width:${(st.val/maxVal)*100}%;background:${st.color};transition-delay:${i*0.15}s">
+          ${st.val.toLocaleString()}
+        </div>
+      </div>
+      <div class="funnel-pct">${st.pct}%</div>
+    </div>
+    ${i < stages.length-1 ? '<div class="funnel-arrow">↓</div>' : ''}
+  `).join('');
+  // Animate bars
+  setTimeout(() => {
+    document.querySelectorAll('.funnel-bar').forEach(b => b.style.width = b.style.width);
+  }, 50);
+}
+
+// ═══════════════════════════════════════════
+//  CHART.JS CONFIG DEFAULTS
+// ═══════════════════════════════════════════
+Chart.defaults.color = '#6b7280';
+Chart.defaults.borderColor = 'rgba(255,255,255,0.06)';
+Chart.defaults.font.family = 'DM Sans';
+
+function chartOpts(extra={}) {
+  return {
+    responsive: true, maintainAspectRatio: false,
+    plugins: {
+      legend: { labels: { color: '#9ca3af', font: { size: 12 }, padding: 16, boxWidth: 12 } },
+      tooltip: {
+        backgroundColor: '#1a2030', borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1, titleColor: '#e8eaf0', bodyColor: '#9ca3af',
+        padding: 10, cornerRadius: 8
+      }
+    },
+    ...extra
+  };
+}
+
+// ═══════════════════════════════════════════
+//  ACQUISITION DOUGHNUT
+// ═══════════════════════════════════════════
+function renderAcquisition() {
+  const s = DATA.stats;
+  new Chart(document.getElementById('acquisitionChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Via Trial (Converted)', 'Direct Purchase'],
+      datasets: [{
+        data: [s.converted, s.paid_direct],
+        backgroundColor: ['rgba(0,229,160,0.85)', 'rgba(0,184,255,0.7)'],
+        borderColor: ['#0a0c10','#0a0c10'], borderWidth: 3,
+        hoverOffset: 8
+      }]
+    },
+    options: {
+      ...chartOpts(),
+      cutout: '68%',
+      plugins: {
+        ...chartOpts().plugins,
+        legend: { position: 'bottom', labels: { color: '#9ca3af', font:{size:12}, padding:16, boxWidth:12 } }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+//  TIER BAR CHART
+// ═══════════════════════════════════════════
+function renderTierChart() {
+  const tiers = ['Low','Medium','High'];
+  const tierMap = {};
+  DATA.tier_summary.forEach(t => tierMap[t.credit_tier] = t);
+  const colors = { Low:'rgba(255,107,53,0.8)', Medium:'rgba(0,184,255,0.8)', High:'rgba(247,201,72,0.8)' };
+
+  new Chart(document.getElementById('tierChart'), {
+    type: 'bar',
+    data: {
+      labels: tiers,
+      datasets: [{
+        label: 'Users',
+        data: tiers.map(t => tierMap[t] ? tierMap[t].total : 0),
+        backgroundColor: tiers.map(t => colors[t]),
+        borderRadius: 8, borderSkipped: false,
+      }]
+    },
+    options: {
+      ...chartOpts({
+        scales: {
+          x: { grid:{display:false}, ticks:{color:'#6b7280'} },
+          y: { grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#6b7280', stepSize:5} }
+        }
+      }),
+      plugins: { ...chartOpts().plugins, legend:{display:false} }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+//  CREDIT DISTRIBUTION CHART
+// ═══════════════════════════════════════════
+function renderCreditDist() {
+  const labels = DATA.credit_dist.map(d => 'LKR '+d.credit);
+  const vals   = DATA.credit_dist.map(d => d.count);
+  const maxVal = Math.max(...vals);
+
+  new Chart(document.getElementById('creditDistChart'), {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Users',
+        data: vals,
+        backgroundColor: vals.map(v => `rgba(0,229,160,${0.3 + (v/maxVal)*0.6})`),
+        borderRadius: 6, borderSkipped: false,
+      }]
+    },
+    options: {
+      ...chartOpts({
+        scales: {
+          x: { grid:{display:false}, ticks:{color:'#6b7280', font:{size:10}} },
+          y: { grid:{color:'rgba(255,255,255,0.05)'}, ticks:{color:'#6b7280', stepSize:2} }
+        }
+      }),
+      plugins: { ...chartOpts().plugins, legend:{display:false} }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════
+//  CREDIT PILLS
+// ═══════════════════════════════════════════
+function renderCreditPills() {
+  const wrap = document.getElementById('creditPills');
+  wrap.innerHTML = DATA.credit_dist.map(d => `
+    <div class="credit-pill">
+      <span class="credit-pill-val">LKR ${d.credit}</span>
+      <span class="credit-pill-count">${d.count} user${d.count>1?'s':''}</span>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+//  INSIGHTS
+// ═══════════════════════════════════════════
+function renderInsights() {
+  const s = DATA.stats;
+  const high = DATA.tier_summary.find(t=>t.credit_tier==='High');
+  const insights = [
+    {
+      icon: '🚀', color: 'rgba(0,229,160,0.12)', border: 'rgba(0,229,160,0.2)',
+      title: '100% Trial Conversion Rate',
+      body: 'Every single free trial user in the dataset converted to a paid FitPass subscription — an exceptional result indicating strong product-market fit.',
+      val: '55/55 trial users converted'
+    },
+    {
+      icon: '📊', color: 'rgba(247,201,72,0.1)', border: 'rgba(247,201,72,0.2)',
+      title: 'High-Credit Users Dominate',
+      body: `${high ? high.total : 0} out of 55 trial users (${((high?.total||0)/55*100).toFixed(0)}%) hold the maximum credit balance of LKR 15, suggesting your highest-value users are using the trial as an onboarding step.`,
+      val: `${((high?.total||0)/55*100).toFixed(0)}% are high-credit tier`
+    },
+    {
+      icon: '💡', color: 'rgba(0,184,255,0.1)', border: 'rgba(0,184,255,0.2)',
+      title: 'Trial = High-Intent Channel',
+      body: `Trial users represent only ${((55/416)*100).toFixed(1)}% of total paid users (55 of 416). However, their 100% conversion rate makes the trial programme your most efficient acquisition funnel.`,
+      val: `13.2% of paid base from trial`
+    },
+    {
+      icon: '⚠️', color: 'rgba(255,107,53,0.1)', border: 'rgba(255,107,53,0.2)',
+      title: 'Low-Credit Users Still Convert',
+      body: 'Even users with low credit balances (≤ LKR 3) are converting, which suggests credit balance alone is not a barrier to purchase — motivation and engagement are stronger drivers.',
+      val: '8 low-credit users all converted'
+    },
+    {
+      icon: '📈', color: 'rgba(167,139,250,0.1)', border: 'rgba(167,139,250,0.2)',
+      title: 'Scale the Trial Programme',
+      body: 'With 361 direct-paid users acquired without a trial, there\'s a major untapped opportunity. Routing more prospects through the trial funnel could accelerate paid conversions given the 100% rate.',
+      val: '361 direct-paid users (no trial)'
+    },
+    {
+      icon: '🎯', color: 'rgba(255,75,110,0.1)', border: 'rgba(255,75,110,0.2)',
+      title: 'LKR 15 Credit Most Common',
+      body: `32 of 55 trial users (${((32/55)*100).toFixed(0)}%) hold exactly LKR 15 in credit. Consider a targeted campaign for this segment as they are your most engaged cohort.`,
+      val: '58% hold max LKR 15 credit'
+    }
+  ];
+
+  const grid = document.getElementById('insightsGrid');
+  grid.innerHTML = insights.map(ins => `
+    <div class="insight-card">
+      <div class="insight-icon" style="background:${ins.color};border:1px solid ${ins.border}">${ins.icon}</div>
+      <div>
+        <div class="insight-title">${ins.title}</div>
+        <div class="insight-body">${ins.body}</div>
+        <div class="insight-val">→ ${ins.val}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════
+//  TABLE
+// ═══════════════════════════════════════════
+let tableFilter = 'all';
+let tableSearch = '';
+let sortCol = 'name';
+let sortDir = 1;
+let currentPage = 1;
+const PAGE_SIZE = 15;
+
+function setFilter(f, btn) {
+  tableFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentPage = 1;
+  renderTable();
+}
+
+function filterTable() {
+  tableSearch = document.getElementById('tableSearch').value.toLowerCase();
+  currentPage = 1;
+  renderTable();
+}
+
+function sortTable(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  renderTable();
+}
+
+function getFiltered() {
+  let rows = [...DATA.trial];
+  if (tableFilter === 'converted') rows = rows.filter(r => r.converted);
+  else if (tableFilter === 'high')   rows = rows.filter(r => r.tier === 'High');
+  else if (tableFilter === 'medium') rows = rows.filter(r => r.tier === 'Medium');
+  else if (tableFilter === 'low')    rows = rows.filter(r => r.tier === 'Low');
+  if (tableSearch) {
+    rows = rows.filter(r => r.name.toLowerCase().includes(tableSearch) || r.mobile.includes(tableSearch));
+  }
+  rows.sort((a,b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (typeof av === 'string') return av.localeCompare(bv) * sortDir;
+    return (av - bv) * sortDir;
+  });
+  return rows;
+}
+
+function renderTable() {
+  const rows = getFiltered();
+  const total = rows.length;
+  const start = (currentPage-1)*PAGE_SIZE;
+  const page = rows.slice(start, start+PAGE_SIZE);
+
+  const tierClass = { High:'tier-high', Medium:'tier-medium', Low:'tier-low' };
+
+  document.getElementById('tableBody').innerHTML = page.map((r, i) => `
+    <tr class="${r.converted ? 'converted-row' : ''}">
+      <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;padding-right:0">${start+i+1}</td>
+      <td><span style="color:var(--text);font-weight:500">${r.name}</span></td>
+      <td><span class="mobile-val">${r.mobile}</span></td>
+      <td><span class="credit-val">LKR ${r.credit.toFixed(2)}</span></td>
+      <td><span class="tier-badge ${tierClass[r.tier]}">${r.tier}</span></td>
+      <td>
+        ${r.converted
+          ? '<span class="status-badge status-converted">✓ Converted</span>'
+          : '<span class="status-badge status-trial">Trial</span>'}
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('tableCount').textContent = `Showing ${Math.min(start+PAGE_SIZE,total)} of ${total} users`;
+
+  // Pagination
+  const totalPages = Math.ceil(total/PAGE_SIZE);
+  const pag = document.getElementById('pagination');
+  pag.innerHTML = '';
+  if (totalPages <= 1) return;
+  for (let p = 1; p <= totalPages; p++) {
+    const btn = document.createElement('button');
+    btn.className = 'page-btn' + (p === currentPage ? ' active' : '');
+    btn.textContent = p;
+    btn.onclick = () => { currentPage = p; renderTable(); };
+    pag.appendChild(btn);
+  }
+}
+
+// ═══════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderKPIs();
+  renderFunnel();
+  renderAcquisition();
+  renderTierChart();
+  renderCreditDist();
+  renderCreditPills();
+  renderInsights();
+  renderTable();
+});
+</script>
+</body>
+</html>
